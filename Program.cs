@@ -193,6 +193,7 @@ try
         tasks.Add(new TaskDto
         {
             Uid                 = uid.Value,
+            RowId               = task.ID is > 0 ? task.ID : null,
             Guid                = task.GUID?.ToString(),
             Name                = task.Name ?? "",
             CalendarUid         = task.Calendar?.UniqueID ?? -1,
@@ -808,6 +809,7 @@ record CalendarExceptionDto
 record TaskDto
 {
     [JsonPropertyName("uid")]                 public int Uid { get; init; }
+    [JsonPropertyName("rowId")]               public int? RowId { get; init; }
     [JsonPropertyName("guid")]                public string? Guid { get; init; }
     [JsonPropertyName("name")]                public string Name { get; init; } = "";
     [JsonPropertyName("calendarUid")]         public int CalendarUid { get; init; }

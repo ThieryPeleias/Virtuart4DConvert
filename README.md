@@ -121,6 +121,15 @@ A relation lag in percent has no hours: it is written as `0`, and the converter 
 `Warning: lag reason=unsupported-or-invalid-lag count=<n>`. A percent duration is also written as `0`. A zero lag is
 never counted.
 
+## 🔢 Task row ID (`rowId`, since 0.1.9)
+
+Each task may carry an optional `"rowId": <int>`: the MPXJ `Task.ID`, the row number MS Project shows in its grey
+left column (it counts every row, collapsed subtasks included, and MS Project renumbers it when a row is inserted,
+removed or moved). Display only: `uid` stays the identity. The addition is backward compatible: `schemaVersion`
+stays `1`, the member is omitted when MPXJ gives no `ID` or an `ID` below 1, and consumers that do not know it
+ignore it. A task omitted for missing dates does not renumber the others, so the `rowId` values of the kept tasks
+keep the gaps of the source. Other formats report whatever number MPXJ assigns; the converter invents none.
+
 ## 🏷️ Task custom fields (`customFields`, since 0.1.4)
 
 Each task may carry an optional `"customFields": {"<key>": "<value>"}` object. The addition is
