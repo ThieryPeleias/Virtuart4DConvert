@@ -64,7 +64,7 @@ cd Virtuart4DConvert
 
 ```bash
 build.bat              # developer mode
-build.bat 16.7.0      # exact expected MPXJ pin
+build.bat 16.11.0     # exact expected MPXJ pin
 ```
 
 Neither mode mutates the project or upgrades packages. Both require NuGet access when uncached,
@@ -129,6 +129,14 @@ removed or moved). Display only: `uid` stays the identity. The addition is backw
 stays `1`, the member is omitted when MPXJ gives no `ID` or an `ID` below 1, and consumers that do not know it
 ignore it. A task omitted for missing dates does not renumber the others, so the `rowId` values of the kept tasks
 keep the gaps of the source. Other formats report whatever number MPXJ assigns; the converter invents none.
+
+## ⬆️ MPXJ 16.11 (since 0.1.10)
+
+MPXJ.Net 16.7.0 could hang while it read some `.mpp` files (one core at 100% and memory growing until the process was
+killed). 0.1.10 builds on MPXJ.Net 16.11.0, which reads them. MPXJ.Net 16.8 and later have no proxy for the P6
+project field `Last Scheduled Date`, so the task custom fields are read from the Java set of populated fields
+(`getPopulatedFields()`, filtered to the Task field class); the output is the same. With duplicate task UIDs, MPXJ
+16.11 also renumbers the `rowId` of the duplicate.
 
 ## 🏷️ Task custom fields (`customFields`, since 0.1.4)
 

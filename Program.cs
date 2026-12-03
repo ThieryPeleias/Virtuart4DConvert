@@ -332,10 +332,11 @@ static List<CustomFieldDef> BuildTaskCustomFields(ProjectFile project)
     }
 
     var defs = new Dictionary<string, CustomFieldDef>(StringComparer.Ordinal);
-    foreach (var ft in project.PopulatedFields)
+    // MPXJ.Net's PopulatedFields proxy throws on a FieldType it does not map (16.8+: "Last Scheduled Date"); read the Java set.
+    for (var it = project.JavaObject.getPopulatedFields().iterator(); it.hasNext();)
     {
-        if (ft == null || ft.FieldTypeClass != FieldTypeClass.Task) continue;
-        var canonical = ft.FieldName.Replace(" ", "");
+        if (it.next() is not org.mpxj.FieldType ft || ft.getFieldTypeClass() != org.mpxj.FieldTypeClass.TASK) continue;
+        var canonical = ft.getName().Replace(" ", "");
         foreach (var (family, max) in CustomFamilies)
         {
             if (!canonical.StartsWith(family, StringComparison.Ordinal)) continue;
