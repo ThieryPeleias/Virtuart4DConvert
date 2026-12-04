@@ -138,6 +138,56 @@ project field `Last Scheduled Date`, so the task custom fields are read from the
 (`getPopulatedFields()`, filtered to the Task field class); the output is the same. With duplicate task UIDs, MPXJ
 16.11 also renumbers the `rowId` of the duplicate.
 
+## 📊 Baselines, actuals, late dates and Status Date (since 0.1.11)
+
+0.1.11 exports typed schedule-view data. The addition is backward compatible: `schemaVersion` stays `1`, every
+member is omitted when MPXJ gives no value (no `null`, no `0` placeholder), no existing member changes, and
+consumers that do not know the members ignore them. The task `start`, `finish` and `durationHours` stay MPXJ
+`task.Start`, `task.Finish` and `task.Duration` (the forecast schedule: actual dates once a task started).
+
+Optional members of each task, all dates as `yyyy-MM-ddTHH:mm:ss` (the format of `start` and `finish`, no time
+zone):
+
+| Member | MPXJ.Net 16.11.0 source |
+|---|---|
+| `actualStart`, `actualFinish` | `Task.ActualStart`, `Task.ActualFinish` (`DateTime?`) |
+| `stop` | `Task.Stop` (`DateTime?`; end of the actual portion of a started task) |
+| `lateStart`, `lateFinish` | `Task.LateStart`, `Task.LateFinish` (`DateTime?`) |
+| `percentComplete` | `Task.PercentageComplete` (`double?`, as before) |
+| `baselines` | array, see below |
+
+`baselines` is an array sorted by `number`, with one entry per baseline `0..10` that has a start, a finish or a
+duration. Baseline `0` is the MS Project "Baseline" (`Task.BaselineStart`, `BaselineFinish`, `BaselineDuration`);
+`1..10` are "Baseline 1".."Baseline 10" (`Task.GetBaselineStart(n)`, `GetBaselineFinish(n)`,
+`GetBaselineDuration(n)`; MPXJ rejects `n = 0` there). Each entry carries `number` and any of `start`, `finish`
+(dates as above) and `durationHours` (same unit and conversion as the task `durationHours`: hours by the project's
+own day, week and month; a percent duration is `0`). The array is omitted when the task has no baseline.
+
+Optional member of the root object: `statusDate` (`ProjectProperties.StatusDate`, same date format), omitted when
+the project has none.
+
+```json
+{
+  "statusDate": "2027-01-06T17:00:00",
+  "tasks": [
+    {
+      "uid": 1, "start": "2027-01-04T08:00:00", "finish": "2027-01-06T17:00:00", "durationHours": 24,
+      "percentComplete": 40,
+      "actualStart": "2027-01-04T08:00:00", "stop": "2027-01-05T17:00:00",
+      "lateStart": "2027-01-05T08:00:00", "lateFinish": "2027-01-07T17:00:00",
+      "baselines": [
+        { "number": 0,  "start": "2027-01-04T08:00:00", "finish": "2027-01-05T17:00:00", "durationHours": 16 },
+        { "number": 2,  "start": "2027-01-05T08:00:00", "finish": "2027-01-06T17:00:00", "durationHours": 16 },
+        { "number": 10, "start": "2027-01-06T08:00:00", "finish": "2027-01-08T17:00:00", "durationHours": 24 }
+      ]
+    }
+  ]
+}
+```
+
+Limits: values are whatever MPXJ reads for the format (the P6 `.xer` samples give baseline `0` and late dates;
+MSPDI XML fills only the fields the file contains). A value MPXJ cannot read stays absent.
+
 ## 🏷️ Task custom fields (`customFields`, since 0.1.4)
 
 Each task may carry an optional `"customFields": {"<key>": "<value>"}` object. The addition is

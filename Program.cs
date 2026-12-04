@@ -206,6 +206,12 @@ try
             ParentUid           = task.ParentTask?.UniqueID ?? 0,
             Wbs                 = task.WBS,
             PercentComplete     = task.PercentageComplete,
+            ActualStart         = FmtDateTime(task.ActualStart),
+            ActualFinish        = FmtDateTime(task.ActualFinish),
+            Stop                = FmtDateTime(task.Stop),
+            LateStart           = FmtDateTime(task.LateStart),
+            LateFinish          = FmtDateTime(task.LateFinish),
+            Baselines           = BuildBaselines(task, units),
             Cost                = task.Cost.HasValue ? (double?)Convert.ToDouble(task.Cost.Value) : null,
             Accrual             = task.FixedCostAccrual?.ToString(),
             Predecessors        = preds.Count > 0 ? preds : null,
@@ -252,6 +258,7 @@ try
         Currency  = new CurrencyDto { Symbol = props?.CurrencySymbol ?? "", Code = props?.CurrencyCode ?? "" },
         HoursPerDay = (props?.MinutesPerDay is int m && m > 0) ? m / 60.0 : 8.0,
         DefaultCalendarUid = project.ProjectProperties.DefaultCalendarUniqueID ?? -1,
+        StatusDate = FmtDateTime(props?.StatusDate),
         Calendars = calendars,
         Tasks     = tasks,
         Resources = resources,
@@ -300,6 +307,28 @@ static string? StableVersion(string? value)
 
 static string? FmtDateTime(DateTime? dt) =>
     dt.HasValue ? dt.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : null;
+
+// Baselines 0..10 (0 = MS Project "Baseline"); an entry exists only when start, finish or duration is present.
+static List<BaselineDto>? BuildBaselines(MPXJ.Net.Task task, ProjectTime units)
+{
+    List<BaselineDto>? result = null;
+    for (var n = 0; n <= 10; n++)
+    {
+        // GetBaseline*(n) accepts 1..10 only; baseline 0 is the no-index property.
+        var start = n == 0 ? task.BaselineStart : task.GetBaselineStart(n);
+        var finish = n == 0 ? task.BaselineFinish : task.GetBaselineFinish(n);
+        var duration = n == 0 ? task.BaselineDuration : task.GetBaselineDuration(n);
+        if (start == null && finish == null && duration == null) continue;
+        (result ??= []).Add(new BaselineDto
+        {
+            Number        = n,
+            Start         = FmtDateTime(start),
+            Finish        = FmtDateTime(finish),
+            DurationHours = duration == null ? null : DurationToHours(duration, units),
+        });
+    }
+    return result;
+}
 
 static List<CustomFieldDef> BuildTaskCustomFields(ProjectFile project)
 {
@@ -761,6 +790,7 @@ record RootDto
     [JsonPropertyName("currency")]      public CurrencyDto Currency { get; init; } = null!;
     [JsonPropertyName("hoursPerDay")]   public double HoursPerDay { get; init; }
     [JsonPropertyName("defaultCalendarUid")] public int DefaultCalendarUid { get; init; }
+    [JsonPropertyName("statusDate")]    public string? StatusDate { get; init; }
     [JsonPropertyName("calendars")]     public List<CalendarDto> Calendars { get; init; } = [];
     [JsonPropertyName("tasks")]         public List<TaskDto> Tasks { get; init; } = [];
     [JsonPropertyName("resources")]     public List<ResourceDto> Resources { get; init; } = [];
@@ -823,11 +853,25 @@ record TaskDto
     [JsonPropertyName("parentUid")]           public int ParentUid { get; init; }
     [JsonPropertyName("wbs")]                 public string? Wbs { get; init; }
     [JsonPropertyName("percentComplete")]     public double? PercentComplete { get; init; }
+    [JsonPropertyName("actualStart")]         public string? ActualStart { get; init; }
+    [JsonPropertyName("actualFinish")]        public string? ActualFinish { get; init; }
+    [JsonPropertyName("stop")]                public string? Stop { get; init; }
+    [JsonPropertyName("lateStart")]           public string? LateStart { get; init; }
+    [JsonPropertyName("lateFinish")]          public string? LateFinish { get; init; }
+    [JsonPropertyName("baselines")]           public List<BaselineDto>? Baselines { get; init; }
     [JsonPropertyName("cost")]                public double? Cost { get; init; }
     [JsonPropertyName("accrual")]             public string? Accrual { get; init; }
     [JsonPropertyName("predecessors")]        public List<PredecessorDto>? Predecessors { get; init; }
     [JsonPropertyName("resourceAssignments")] public List<AssignmentDto>? ResourceAssignments { get; init; }
     [JsonPropertyName("customFields")]        public SortedDictionary<string, string>? CustomFields { get; init; }
+}
+
+record BaselineDto
+{
+    [JsonPropertyName("number")]        public int Number { get; init; }
+    [JsonPropertyName("start")]         public string? Start { get; init; }
+    [JsonPropertyName("finish")]        public string? Finish { get; init; }
+    [JsonPropertyName("durationHours")] public double? DurationHours { get; init; }
 }
 
 record CustomFieldDef(string Family, int Index, string Key);
