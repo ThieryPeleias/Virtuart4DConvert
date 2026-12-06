@@ -308,7 +308,8 @@ static string? StableVersion(string? value)
 static string? FmtDateTime(DateTime? dt) =>
     dt.HasValue ? dt.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : null;
 
-// Baselines 0..10 (0 = MS Project "Baseline"); an entry exists only when start, finish or duration is present.
+// Baselines 0..10 (0 = MS Project "Baseline"); an entry exists only when start, finish or duration is present. Work, cost and
+// fixed cost ride on the entry.
 static List<BaselineDto>? BuildBaselines(MPXJ.Net.Task task, ProjectTime units)
 {
     List<BaselineDto>? result = null;
@@ -319,15 +320,31 @@ static List<BaselineDto>? BuildBaselines(MPXJ.Net.Task task, ProjectTime units)
         var finish = n == 0 ? task.BaselineFinish : task.GetBaselineFinish(n);
         var duration = n == 0 ? task.BaselineDuration : task.GetBaselineDuration(n);
         if (start == null && finish == null && duration == null) continue;
+        // Work (hours), cost and fixed cost of the same baseline; null when MPXJ has none for it.
+        var work = n == 0 ? task.BaselineWork : task.GetBaselineWork(n);
+        var cost = n == 0 ? task.BaselineCost : task.GetBaselineCost(n);
+        var fixedCost = n == 0 ? task.BaselineFixedCost : task.GetBaselineFixedCost(n);
         (result ??= []).Add(new BaselineDto
         {
             Number        = n,
             Start         = FmtDateTime(start),
             Finish        = FmtDateTime(finish),
             DurationHours = duration == null ? null : DurationToHours(duration, units),
+            WorkHours     = work == null ? null : DurationToHours(work, units),
+            Cost          = BaselineMoney(cost),
+            FixedCost     = BaselineMoney(fixedCost),
         });
     }
     return result;
+}
+
+static double? BaselineMoney(object? value)
+{
+    if (value == null) return null;
+    var amount = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+    if (!double.IsFinite(amount))
+        throw new ConversionException("source=mpxj field=baseline-cost value=non-finite");
+    return amount;
 }
 
 static List<CustomFieldDef> BuildTaskCustomFields(ProjectFile project)
@@ -872,6 +889,9 @@ record BaselineDto
     [JsonPropertyName("start")]         public string? Start { get; init; }
     [JsonPropertyName("finish")]        public string? Finish { get; init; }
     [JsonPropertyName("durationHours")] public double? DurationHours { get; init; }
+    [JsonPropertyName("workHours")]     public double? WorkHours { get; init; }
+    [JsonPropertyName("cost")]          public double? Cost { get; init; }
+    [JsonPropertyName("fixedCost")]     public double? FixedCost { get; init; }
 }
 
 record CustomFieldDef(string Family, int Index, string Key);

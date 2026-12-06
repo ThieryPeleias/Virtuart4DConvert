@@ -163,6 +163,12 @@ duration. Baseline `0` is the MS Project "Baseline" (`Task.BaselineStart`, `Base
 (dates as above) and `durationHours` (same unit and conversion as the task `durationHours`: hours by the project's
 own day, week and month; a percent duration is `0`). The array is omitted when the task has no baseline.
 
+Since 0.1.12 each entry also carries `workHours`, `cost` and `fixedCost` (`Task.BaselineWork` / `GetBaselineWork(n)`,
+`BaselineCost` / `GetBaselineCost(n)`, `BaselineFixedCost` / `GetBaselineFixedCost(n)`). `workHours` uses the same hours
+conversion as `durationHours`; `cost` and `fixedCost` are plain numbers in the project currency. Each is omitted when MPXJ
+has none for that baseline. The entry condition is unchanged (a start, a finish or a duration). A non-finite work or
+cost fails the conversion, as a bad duration does.
+
 Optional member of the root object: `statusDate` (`ProjectProperties.StatusDate`, same date format), omitted when
 the project has none.
 
@@ -176,7 +182,8 @@ the project has none.
       "actualStart": "2027-01-04T08:00:00", "stop": "2027-01-05T17:00:00",
       "lateStart": "2027-01-05T08:00:00", "lateFinish": "2027-01-07T17:00:00",
       "baselines": [
-        { "number": 0,  "start": "2027-01-04T08:00:00", "finish": "2027-01-05T17:00:00", "durationHours": 16 },
+        { "number": 0,  "start": "2027-01-04T08:00:00", "finish": "2027-01-05T17:00:00", "durationHours": 16,
+          "workHours": 16, "cost": 1250.5, "fixedCost": 0 },
         { "number": 2,  "start": "2027-01-05T08:00:00", "finish": "2027-01-06T17:00:00", "durationHours": 16 },
         { "number": 10, "start": "2027-01-06T08:00:00", "finish": "2027-01-08T17:00:00", "durationHours": 24 }
       ]
