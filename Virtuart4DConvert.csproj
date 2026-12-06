@@ -12,6 +12,8 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The standalone build stages under temp\ (build.ps1); keep it out of the project items. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);temp/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

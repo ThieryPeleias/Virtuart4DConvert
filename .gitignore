@@ -3,3 +3,4 @@ obj/
 publish/
 *.zip
 *.sha256
+temp/
