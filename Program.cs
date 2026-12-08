@@ -209,6 +209,9 @@ try
             ActualStart         = FmtDateTime(task.ActualStart),
             ActualFinish        = FmtDateTime(task.ActualFinish),
             Stop                = FmtDateTime(task.Stop),
+            CompleteThrough     = FmtDateTime(task.CompleteThrough),
+            // Only a P6 source sets PercentCompleteType; its activity % resolves Duration/Physical/Units.
+            ActivityPercentComplete = task.PercentCompleteType != null ? task.ActivityPercentComplete : null,
             LateStart           = FmtDateTime(task.LateStart),
             LateFinish          = FmtDateTime(task.LateFinish),
             Baselines           = BuildBaselines(task, units),
@@ -873,6 +876,8 @@ record TaskDto
     [JsonPropertyName("actualStart")]         public string? ActualStart { get; init; }
     [JsonPropertyName("actualFinish")]        public string? ActualFinish { get; init; }
     [JsonPropertyName("stop")]                public string? Stop { get; init; }
+    [JsonPropertyName("completeThrough")]     public string? CompleteThrough { get; init; }
+    [JsonPropertyName("activityPercentComplete")] public double? ActivityPercentComplete { get; init; }
     [JsonPropertyName("lateStart")]           public string? LateStart { get; init; }
     [JsonPropertyName("lateFinish")]          public string? LateFinish { get; init; }
     [JsonPropertyName("baselines")]           public List<BaselineDto>? Baselines { get; init; }
